@@ -1,121 +1,123 @@
-# AIRA — AI Research Assistant 🚀📄
+# AIRA — AI Research Assistant
 
-**AIRA** is a chat-first, responsive AI Research Assistant designed to analyze documents, surface critical evidence, run metrics comparison, and help users make faster, data-driven decisions within a secured data sandbox.
+Documents sit static while decisions wait on someone reading them; AIRA lets users upload PDF/DOCX files into an isolated session and ask questions, compare metrics across documents, and get recommendations — with answers grounded only in the uploaded sources.
 
----
+مساعد بحث بالذكاء الاصطناعي يحلّل المستندات المرفوعة ويقارن بينها ويجيب من مصادرها فقط.
 
-## 🗺️ Overview / نظرة عامة
-AIRA serves as a bridge between static multi-format documents and actionable executive intelligence. Users can upload their documents directly into a isolated workspace session, trigger quick analytical queries (Summarize, Compare, Recommend), or ask custom follow-up questions in an interactive chat environment powered by a multi-agent RAG pipeline.
+<img width="1860" height="936" alt="image" src="https://github.com/user-attachments/assets/9d734857-1743-41dd-9fdd-16f94ef11b52" />
 
----
+Live Link : https://aira-front-three.vercel.app/
+## Features
 
-## ✨ Features / المزايا الرئيسية
+- **Document upload (PDF/DOCX only)** — drag & drop or browse, into a per-session workspace.
+- **Size limits, enforced on client and server** — max 10MB per file and 10MB cumulative per session.
+- **Session-scoped workspace** — each session gets a unique `sessionId` (kept in SessionStorage); files, index, and chat are keyed to that session.
+- **Interactive document viewer** — "View File" / «عرض الملف» renders PDFs in a responsive modal via `iframe`; DOCX falls back to raw text.
+- **Action chips** — one-click analytical queries:
+  - **Summarize** — key findings, operational milestones, bottleneck points.
+  - **Compare** — cross-document metrics variance in structured tables.
+  - **Recommend** — short-, medium-, and long-term roadmap suggestions.
+- **No-source, no-answer rule** — with no documents uploaded, AIRA only answers questions about its own identity; anything else gets "No source available to provide information." / «لا يوجد مصدر لأعطيك منه معلومة.»
+- **Bilingual UI (AR/EN)** — English (LTR) and Arabic (RTL) switching on the fly.
+- **Dark/light mode** and a responsive layout (drawer on mobile, `max-w-6xl` on desktop).
 
-- **📂 Multi-Format Sandbox Support**: Specifically restricted to accept `.pdf` and `.docx` formats.
-- **🛡️ Strict Security & Size Limits**:
-  - Max **10MB** size limit per file.
-  - Max **10MB** cumulative limit for the entire session (strictly enforced on both client-side and server-side).
-- **🔒 Session-Based Isolation**: Automatically issues a unique `sessionId` stored in SessionStorage, ensuring files, index database, and chat sessions are fully isolated and secure.
-- **📄 Interactive PDF Viewer**: Live document rendering! Next to the file count and list, users can click **"عرض الملف" / "View File"** to render PDFs natively in a responsive modal via `iframe`, with DOCX falling back to raw text.
-- **⚡ Smart Action Chips**: 
-  - **Summarize**: Condense key findings, operational milestones, and bottleneck points.
-  - **Compare**: Run a cross-document metrics variance analysis in structured tables.
-  - **Recommend**: Issue actionable short-term, medium-term, and long-term roadmap suggestions.
-- **💬 Smart Conversational Logic**:
-  - When no documents are uploaded, the assistant restricts responses. It only answers questions about its identity (introducing itself as AIRA); otherwise, it replies: *"لا يوجد مصدر لأعطيك منه معلومة."* / *"No source available to provide information."*.
-- **🌐 Bilingual UI (AR/EN)**: Full Support for English (LTR) and Arabic (RTL) layout switching on the fly.
-- **🌗 Dark / Light Mode**: Beautiful custom tailwind theme adapting seamlessly to lighting preferences.
-- **📱 Ultra-Responsive Design**: Drawer layouts for mobile and comfortable margins (`max-w-6xl`) on desktop.
+## Tech stack
 
----
+### Frontend
 
-## 🛠️ Technology Stack / الأدوات والتقنيات
+- **Core:** React (Vite + TypeScript)
+- **Styling:** Tailwind CSS v4 (custom `raspberry-plum` HSL palette, Outfit/Oxanium typography)
+- **Icons:** Lucide React
+- **Arabic typography:** Noto Kufi Arabic
 
-### Frontend (Client)
-- **Core**: React (Vite + TypeScript)
-- **Styling**: Tailwind CSS v4 (Harmonious custom `raspberry-plum` HSL colors, Outfit/Oxanium typography)
-- **Icons**: Lucide React
-- **Arabic Typography**: Noto Kufi Arabic
+### Backend
 
-### Backend (Server)
-- **Core**: FastAPI (Python)
-- **RAG & Agents**:
-  - **Ingestion Agent**: Plain text extractor using `pypdf` (for PDF) and `python-docx` (for DOCX).
-  - **Retrieval Agent**: Semantic vector similarity searcher using Google Gemini Embeddings (`text-embedding-004`).
-  - **Analysis Agent**: Context structuring optimizer.
-  - **Decision Writer Agent**: Multi-turn SSE response streamer powered by Google Gemini models.
-- **Database**: InMemory Database with session isolation, tracking document metadata, vectors, chunks, and raw files.
+- **Core:** FastAPI (Python)
+- **RAG pipeline stages:**
+  - **Ingestion** — plain-text extraction with `pypdf` (PDF) and `python-docx` (DOCX).
+  - **Retrieval** — semantic vector similarity search with Google Gemini Embeddings (`text-embedding-004`).
+  - **Analysis** — context structuring before generation.
+  - **Decision writing** — multi-turn responses streamed over SSE from Google Gemini models.
+- **Storage:** in-memory database with session isolation, holding document metadata, vectors, chunks, and raw files.
 
----
+## Technical decisions
 
-## 📁 Repository Structure / هيكل المشروع
+Documented in the current design:
 
-```bash
+- **Grounded answers by construction** — the assistant refuses to answer from anything but the uploaded documents, instead of falling back to general model knowledge.
+- **Hard size caps on both sides** — the 10MB per-file and per-session limits are enforced in the client and again on the server.
+- **Session isolation instead of accounts** — workspaces are separated by `sessionId`; there is no user-account system.
+- **Streaming responses (SSE)** — answers stream token-by-token rather than arriving as one block.
+- **In-memory storage** — documents, vectors, and chunks live in process memory for the session's lifetime; nothing is persisted to a database.
+
+
+## Repository structure
+
+```text
 AIRA/
 ├── apps/
-│   ├── api/                        # FastAPI Backend Application
+│   ├── api/                        # FastAPI backend
 │   │   ├── src/
-│   │   │   ├── agents/             # Multi-Agent workflows (Ingestion, Retrieval, Analysis, Decision Writer)
-│   │   │   ├── services/           # Database layer (InMemoryDatabase) & Gemini client
+│   │   │   ├── agents/             # Pipeline stages (ingestion, retrieval, analysis, decision writing)
+│   │   │   ├── services/           # In-memory database & Gemini client
 │   │   │   └── config.py
-│   │   ├── main.py                 # Backend Entrypoint (CORS, file serve/view/upload APIs)
+│   │   ├── main.py                 # Backend entry point (CORS, file serve/view/upload APIs)
 │   │   └── requirements.txt
 │   └── web/
-│       └── AIRA/                   # React Vite Frontend Application
+│       └── AIRA/                   # React + Vite frontend
 │           ├── src/
-│           │   ├── components/     # Reusable UI (Header, Sidebar, ChatWorkspace, PromptBar)
-│           │   ├── constants/      # Localization translations (translations.ts)
+│           │   ├── components/     # UI components (Header, Sidebar, ChatWorkspace, PromptBar)
+│           │   ├── constants/      # Localization strings (translations.ts)
 │           │   ├── hooks/          # Hooks (useFileWorkspace, useAIEngine)
 │           │   ├── App.tsx         # Orchestrator
-│           │   ├── index.css       # Tailwind directives & global font definitions
+│           │   ├── index.css       # Tailwind directives & font definitions
 │           │   └── main.tsx
 │           ├── index.html
 │           ├── vite.config.ts
 │           └── package.json
-└── README.md                       # Documentation (this file)
+└── README.md
 ```
 
----
+## Run locally
 
-## 🚀 Getting Started / طريقة التشغيل والاستخدام
+### 1) Backend API
 
-### 1. Run the Backend API
-1. Navigate to the API folder:
-   ```bash
-   cd apps/api
-   ```
-2. Install Python dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Set your environment variables (e.g. `GEMINI_API_KEY`).
-4. Start the Uvicorn server:
-   ```bash
-   uvicorn main:app --reload
-   ```
-   The backend API will run on `http://127.0.0.1:8000`.
+```bash
+git clone https://github.com/wesambadr72/AIRA.git
+cd AIRA/apps/api
+pip install -r requirements.txt
+```
 
-### 2. Run the Frontend App
-1. Navigate to the Frontend workspace:
-   ```bash
-   cd apps/web/AIRA
-   ```
-2. Install the packages:
-   ```bash
-   npm install
-   ```
-3. Launch the Vite dev server:
-   ```bash
-   npm run dev
-   ```
-   Open `http://localhost:5173/` in your web browser.
+Set your environment variables (e.g. `GEMINI_API_KEY`), then start the server:
 
----
+```bash
+uvicorn main:app --reload
+```
 
-## 💡 How to Use / طريقة الاستخدام
+The API runs on `http://127.0.0.1:8000`.
 
-1. **Upload Files**: Drag & drop or browse `.pdf` or `.docx` files under 10MB in the sidebar.
-2. **View Files**: Click the **"عرض الملف" / "View File"** button to view any document's PDF visual render or text inside the live preview modal.
-3. **Ask Custom Questions**: Use the prompt bar. Note that if no files are uploaded, AIRA will only answer questions about who it is, and direct other requests to the source warning message.
-4. **Action Chips**: Utilize the Summarize/Compare/Recommend chips for instant automated workflows.
-5. **Clear Chat**: Click on the **AIRA** logo at the top-left to clear the workspace session.
+
+### 2) Frontend
+
+```bash
+cd apps/web/AIRA
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173/` in your browser.
+
+## How to use
+
+1. **Upload** PDF or DOCX files (under 10MB) in the sidebar.
+2. **View** a document with the "View File" / «عرض الملف» button.
+3. **Ask** custom questions in the prompt bar — with no files uploaded, AIRA only introduces itself and otherwise returns the no-source message.
+4. **Use the action chips** (Summarize / Compare / Recommend) for instant structured analysis.
+5. **Clear** the workspace by clicking the AIRA logo at the top-left.
+
+## Limits
+
+- **In-memory storage:** documents, vectors, and chat exist only for the session and only in server memory; restarting the backend loses them, and the design does not scale across multiple backend instances.
+- **Format and size caps:** PDF/DOCX only, 10MB per file and per session.
+- **Session isolation is workspace separation, not authentication:** anyone with a `sessionId` addresses that workspace; there are no user accounts or access controls.
+- Answers depend on the Gemini API and on the quality of text extraction from the uploaded files.
